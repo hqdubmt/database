@@ -50,11 +50,39 @@ services: # Khai báo dịch vụ một lần duy nhất ở đầu file
     networks:
       - app_network
 
+  # 4. DỊCH VỤ MINIO
+  minio:
+    image: docker.io/pgsty/silo:latest # 🌟 Bản fork root thay thế bản free cũ hoàn hảo nhất
+    container_name: minio_du
+    restart: always
+
+    env_file:
+      - .env
+
+    ports:
+      # Định dạng: "Cổng_Máy_Chủ:Cổng_Container"
+      - "${adminport}:9001"    # Cổng vào giao diện Web Console quản trị
+      - "${serverport}:9000"   # Cổng kết nối API S3 cho ứng dụng code của bạn
+
+    volumes:
+      - minio_data:/data
+      
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+
+    # 🌟 Ép cố định cổng container: API chạy 9000, Console chạy 9001 để map ra ngoài chuẩn xác
+    command: server /data --address ":9000" --console-address ":9001"
+
+    networks:
+      - app_network
+
 # KHAI BÁO VOLUMES (Gom chung lại ở cuối file)
 volumes:
   postgres_data:
   mongo_data:
   redis_data:
+  minio_data:
 
 # KHAI BÁO NETWORKS (Khai báo duy nhất một lần ở cuối file)
 networks:
